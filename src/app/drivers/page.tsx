@@ -1,10 +1,7 @@
-import { db } from "@/lib/db"
-import { products } from "@/lib/db/schema"
-import { isNotNull, eq } from "drizzle-orm"
+import { MOCK_PRODUCTS } from "@/lib/db/mock"
 import { Badge } from "@/components/ui/Badge"
 import { ExternalLink, Download } from "lucide-react"
 
-// static driver pages for each brand — we redirect here
 const BRAND_DRIVER_PAGES = [
   {
     brand: "NVIDIA",
@@ -29,12 +26,8 @@ const BRAND_DRIVER_PAGES = [
   },
 ]
 
-export default async function DriversPage() {
-  // fetch products that have a specific driver URL set
-  const productsWithDrivers = await db
-    .select({ id: products.id, name: products.name, brand: products.brand, model: products.model, driverUrl: products.driverUrl })
-    .from(products)
-    .where(isNotNull(products.driverUrl))
+export default function DriversPage() {
+  const productsWithDrivers = MOCK_PRODUCTS.filter((p) => p.driverUrl)
 
   return (
     <div className="flex flex-col gap-10">
@@ -45,7 +38,6 @@ export default async function DriversPage() {
         </p>
       </div>
 
-      {/* brand driver pages */}
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold text-zinc-100">Download by Brand</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -73,46 +65,43 @@ export default async function DriversPage() {
         </div>
       </section>
 
-      {/* per-product driver links */}
-      {productsWithDrivers.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-zinc-100">Direct Driver Links by GPU</h2>
-          <div className="rounded-xl border border-zinc-800 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-zinc-800 bg-zinc-900">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase">GPU</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase">Brand</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase">Driver Page</th>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold text-zinc-100">Direct Driver Links by GPU</h2>
+        <div className="rounded-xl border border-zinc-800 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-zinc-800 bg-zinc-900">
+                <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase">GPU</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase">Brand</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500 uppercase">Driver Page</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productsWithDrivers.map((p, i) => (
+                <tr key={p.id} className={i % 2 === 0 ? "bg-zinc-900" : "bg-zinc-800/40"}>
+                  <td className="px-4 py-3 font-medium text-zinc-100">{p.name}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant={p.brand === "NVIDIA" ? "nvidia" : p.brand === "AMD" ? "amd" : "intel"}>
+                      {p.brand}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <a
+                      href={p.driverUrl!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 text-violet-400 hover:text-violet-300"
+                    >
+                      <Download className="size-3.5" /> Download
+                      <ExternalLink className="size-3 text-zinc-600" />
+                    </a>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {productsWithDrivers.map((p, i) => (
-                  <tr key={p.id} className={i % 2 === 0 ? "bg-zinc-900" : "bg-zinc-800/40"}>
-                    <td className="px-4 py-3 font-medium text-zinc-100">{p.name}</td>
-                    <td className="px-4 py-3">
-                      <Badge variant={p.brand === "NVIDIA" ? "nvidia" : p.brand === "AMD" ? "amd" : "intel"}>
-                        {p.brand}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <a
-                        href={p.driverUrl!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 text-violet-400 hover:text-violet-300"
-                      >
-                        <Download className="size-3.5" /> Download
-                        <ExternalLink className="size-3 text-zinc-600" />
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { vectorSearch } from "@/lib/search/vector"
-import type { ProductFilters } from "@/types"
+import { mockSearch } from "@/lib/db/mock"
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,15 +10,15 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Query too short" }, { status: 400 })
     }
 
-    const filters: ProductFilters = {}
     const brands = searchParams.getAll("brand")
-    if (brands.length) filters.brand = brands
-    if (searchParams.get("minPrice")) filters.minPrice = parseFloat(searchParams.get("minPrice")!)
-    if (searchParams.get("maxPrice")) filters.maxPrice = parseFloat(searchParams.get("maxPrice")!)
-    if (searchParams.get("minVram")) filters.minVram = parseInt(searchParams.get("minVram")!)
-    if (searchParams.get("inStock")) filters.inStock = searchParams.get("inStock") === "true"
+    const results = mockSearch(query, {
+      brand: brands.length ? brands : undefined,
+      minPrice: searchParams.get("minPrice") ? parseFloat(searchParams.get("minPrice")!) : undefined,
+      maxPrice: searchParams.get("maxPrice") ? parseFloat(searchParams.get("maxPrice")!) : undefined,
+      minVram: searchParams.get("minVram") ? parseInt(searchParams.get("minVram")!) : undefined,
+      inStock: searchParams.get("inStock") === "true" ? true : undefined,
+    })
 
-    const results = await vectorSearch(query, filters)
     return NextResponse.json(results)
   } catch (err) {
     console.error("[GET /api/search]", err)

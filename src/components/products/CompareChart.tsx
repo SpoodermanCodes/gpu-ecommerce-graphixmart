@@ -71,7 +71,7 @@ export function CompareChart({ products }: CompareChartProps) {
         />
         <Tooltip
           contentStyle={{ background: "#18181b", border: "1px solid #3f3f46", borderRadius: 8 }}
-          formatter={(value: number) => [formatPrice(value)]}
+          formatter={(value: any) => [formatPrice(value as number)]}
         />
         <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} />
         {products.map((p, i) => (

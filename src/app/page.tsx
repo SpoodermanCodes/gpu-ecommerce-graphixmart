@@ -1,31 +1,10 @@
 import Link from "next/link"
-import { db } from "@/lib/db"
-import { products, priceHistory } from "@/lib/db/schema"
-import { eq, desc, and } from "drizzle-orm"
+import { MOCK_PRODUCTS, getMockPriceHistory } from "@/lib/db/mock"
 import { ProductCard } from "@/components/products/ProductCard"
 import { ArrowRight, Zap, Search, TrendingDown } from "lucide-react"
 
-export default async function HomePage() {
-  const featured = await db
-    .select()
-    .from(products)
-    .where(and(eq(products.featured, true), eq(products.inStock, true)))
-    .limit(6)
-    .orderBy(desc(products.createdAt))
-
-  // grab latest price history for featured products
-  const histories = await Promise.all(
-    featured.map((p) =>
-      db
-        .select({ price: priceHistory.price, recordedAt: priceHistory.recordedAt })
-        .from(priceHistory)
-        .where(eq(priceHistory.productId, p.id))
-        .orderBy(priceHistory.recordedAt)
-        .then((rows) => ({ id: p.id, rows }))
-    )
-  )
-
-  const historyMap = Object.fromEntries(histories.map((h) => [h.id, h.rows]))
+export default function HomePage() {
+  const featured = MOCK_PRODUCTS.filter((p) => p.featured && p.inStock).slice(0, 6)
 
   return (
     <div className="flex flex-col gap-16">
@@ -84,21 +63,19 @@ export default async function HomePage() {
       </section>
 
       {/* featured products */}
-      {featured.length > 0 && (
-        <section className="flex flex-col gap-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-zinc-100">Featured GPUs</h2>
-            <Link href="/products" className="flex items-center gap-1 text-sm text-violet-400 hover:text-violet-300">
-              View all <ArrowRight className="size-4" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((p) => (
-              <ProductCard key={p.id} product={p} priceHistory={historyMap[p.id] ?? []} />
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="flex flex-col gap-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold text-zinc-100">Featured GPUs</h2>
+          <Link href="/products" className="flex items-center gap-1 text-sm text-violet-400 hover:text-violet-300">
+            View all <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {featured.map((p) => (
+            <ProductCard key={p.id} product={p} priceHistory={getMockPriceHistory(p.id)} />
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

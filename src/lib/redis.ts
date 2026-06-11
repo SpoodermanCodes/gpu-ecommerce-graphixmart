@@ -1,13 +1,31 @@
-import { Redis } from "@upstash/redis"
+// in-memory mock of the Redis client — same interface as @upstash/redis
+// swap back to the real client once you have Upstash credentials
 
-if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-  throw new Error("Upstash Redis env vars are not set")
+const store = new Map<string, { value: any; expiresAt: number | null }>()
+
+function isExpired(entry: { expiresAt: number | null }) {
+  return entry.expiresAt !== null && Date.now() > entry.expiresAt
 }
 
-export const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN,
-})
+export const redis = {
+  async get(key: string) {
+    const entry = store.get(key)
+    if (!entry || isExpired(entry)) return null
+    return entry.value
+  },
+  async set(key: string, value: any) {
+    store.set(key, { value, expiresAt: null })
+    return "OK"
+  },
+  async setex(key: string, ttl: number, value: any) {
+    store.set(key, { value, expiresAt: Date.now() + ttl * 1000 })
+    return "OK"
+  },
+  async del(key: string) {
+    store.delete(key)
+    return 1
+  },
+}
 
 export const CACHE_KEYS = {
   allProducts: "products:all",
@@ -17,6 +35,6 @@ export const CACHE_KEYS = {
 } as const
 
 export const CACHE_TTL = {
-  products: 60 * 5,    // 5 minutes
-  priceHistory: 60 * 60, // 1 hour — prices don't change that often
+  products: 60 * 5,
+  priceHistory: 60 * 60,
 } as const

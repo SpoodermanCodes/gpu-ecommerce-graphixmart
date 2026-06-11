@@ -1,5 +1,14 @@
-import { serve } from "inngest/next"
-import { inngest } from "@/lib/jobs/inngest"
-import { functions } from "@/lib/jobs/functions"
+import { NextResponse } from "next/server"
 
-export const { GET, POST, PUT } = serve({ client: inngest, functions })
+// demo mode — Inngest background jobs require INNGEST_EVENT_KEY in .env.local
+export async function GET() {
+  return NextResponse.json({ message: "Inngest not configured — add INNGEST_EVENT_KEY to enable background jobs" })
+}
+
+export async function POST() {
+  return NextResponse.json({ message: "Inngest not configured" })
+}
+
+export async function PUT() {
+  return NextResponse.json({ message: "Inngest not configured" })
+}

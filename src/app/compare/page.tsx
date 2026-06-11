@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { CompareChart } from "@/components/products/CompareChart"
 import { Badge } from "@/components/ui/Badge"
@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/utils"
 import { X, Plus } from "lucide-react"
 import type { Product } from "@/types"
 
-export default function ComparePage() {
+function CompareContent() {
   const searchParams = useSearchParams()
   const [selected, setSelected] = useState<Product[]>([])
   const [allProducts, setAllProducts] = useState<Product[]>([])
@@ -135,5 +135,13 @@ export default function ComparePage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function ComparePage() {
+  return (
+    <Suspense>
+      <CompareContent />
+    </Suspense>
   )
 }

@@ -1,3 +1,10 @@
-import { handlers } from "@/lib/auth"
+import { NextRequest, NextResponse } from "next/server"
 
-export const { GET, POST } = handlers
+// demo mode — real auth requires NEXTAUTH_SECRET in .env.local
+export async function GET() {
+  return NextResponse.json({ user: null })
+}
+
+export async function POST(req: NextRequest) {
+  return NextResponse.json({ user: null })
+}

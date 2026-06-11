@@ -6,23 +6,26 @@ import { redis, CACHE_KEYS } from "@/lib/redis"
 import { eq } from "drizzle-orm"
 
 // runs every 6 hours — snapshots current prices into price_history
-// this is what powers the price history charts
 export const priceCronJob = inngest.createFunction(
-  { id: "price-snapshot-cron", name: "Price Snapshot" },
-  { cron: "0 */6 * * *" }, // every 6 hours
-  async ({ step }) => {
+  {
+    id: "price-snapshot-cron",
+    name: "Price Snapshot",
+    triggers: [{ cron: "0 */6 * * *" }],
+  },
+  async ({ step }: { step: any }) => {
     const allProducts = await step.run("fetch-products", () =>
       db.select({ id: products.id, price: products.price }).from(products)
     )
 
-    // insert a price snapshot for every product
     await step.run("insert-snapshots", () =>
       db.insert(priceHistory).values(
-        allProducts.map((p) => ({ productId: p.id, price: p.price }))
+        allProducts.map((p: { id: number; price: number }) => ({
+          productId: p.id,
+          price: p.price,
+        }))
       )
     )
 
-    // bust the price history cache so charts reload fresh data
     await step.run("bust-cache", async () => {
       for (const p of allProducts) {
         await redis.del(CACHE_KEYS.priceHistory(p.id))
@@ -33,12 +36,14 @@ export const priceCronJob = inngest.createFunction(
   }
 )
 
-// triggered when a new product is created
-// generates and stores its embedding so it shows up in vector search
+// triggered when a new product is created — generates and stores its embedding
 export const generateEmbeddingJob = inngest.createFunction(
-  { id: "generate-product-embedding", name: "Generate Product Embedding" },
-  { event: "product/created" },
-  async ({ event, step }) => {
+  {
+    id: "generate-product-embedding",
+    name: "Generate Product Embedding",
+    triggers: [{ event: "product/created" }],
+  },
+  async ({ event, step }: { event: any; step: any }) => {
     const productId: number = event.data.productId
 
     const product = await step.run("fetch-product", () =>
@@ -57,7 +62,6 @@ export const generateEmbeddingJob = inngest.createFunction(
         .where(eq(products.id, productId))
     )
 
-    // clear product cache so it returns with embedding data
     await step.run("bust-cache", () => redis.del(CACHE_KEYS.product(productId)))
 
     return { productId, embeddingLength: embedding.length }

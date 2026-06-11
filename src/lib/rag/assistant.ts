@@ -22,7 +22,7 @@ export async function askGPUAssistant(question: string): Promise<RAGResponse> {
     LIMIT 5
   `))
 
-  const gpus = relevantGPUs as any[]
+  const gpus = relevantGPUs as unknown as any[]
 
   if (gpus.length === 0) {
     return {

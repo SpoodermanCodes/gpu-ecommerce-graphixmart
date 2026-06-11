@@ -98,7 +98,7 @@ export function PriceChart({ productId, currentPrice }: PriceChartProps) {
           <Tooltip
             contentStyle={{ background: "#18181b", border: "1px solid #3f3f46", borderRadius: 8 }}
             labelStyle={{ color: "#a1a1aa", fontSize: 12 }}
-            formatter={(value: number) => [formatPrice(value), "Price"]}
+            formatter={(value: any) => [formatPrice(value as number), "Price"]}
           />
           <Area
             type="monotone"

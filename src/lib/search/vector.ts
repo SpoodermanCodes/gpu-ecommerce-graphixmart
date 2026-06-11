@@ -47,7 +47,7 @@ export async function vectorSearch(query: string, filters?: ProductFilters, limi
     LIMIT ${limit}
   `))
 
-  return (rows as any[]).map((row) => ({
+  return (rows as unknown as any[]).map((row) => ({
     product: {
       id: row.id,
       name: row.name,
@@ -91,7 +91,7 @@ export async function getSimilarProducts(productId: number, limit = 4): Promise<
     LIMIT ${limit}
   `))
 
-  return (rows as any[]).map((row) => ({
+  return (rows as unknown as any[]).map((row) => ({
     product: {
       id: row.id,
       name: row.name,

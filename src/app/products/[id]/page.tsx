@@ -1,31 +1,29 @@
 import { notFound } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
-import { db } from "@/lib/db"
-import { products, priceHistory } from "@/lib/db/schema"
-import { getSimilarProducts } from "@/lib/search/vector"
+import { MOCK_PRODUCTS, getMockPriceHistory } from "@/lib/db/mock"
 import { PriceChart } from "@/components/products/PriceChart"
 import { ProductCard } from "@/components/products/ProductCard"
 import { Badge } from "@/components/ui/Badge"
 import { formatPrice } from "@/lib/utils"
-import { eq, asc } from "drizzle-orm"
 import { Download, ExternalLink, Cpu, Zap, HardDrive, Thermometer } from "lucide-react"
 
-export default async function ProductPage({ params }: { params: { id: string } }) {
-  const id = parseInt(params.id)
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: rawId } = await params
+  const id = parseInt(rawId)
   if (isNaN(id)) notFound()
 
-  const product = await db.query.products.findFirst({ where: eq(products.id, id) })
+  const product = MOCK_PRODUCTS.find((p) => p.id === id)
   if (!product) notFound()
 
-  const [history, similar] = await Promise.all([
-    db
-      .select({ price: priceHistory.price, recordedAt: priceHistory.recordedAt })
-      .from(priceHistory)
-      .where(eq(priceHistory.productId, id))
-      .orderBy(asc(priceHistory.recordedAt)),
-    getSimilarProducts(id, 4),
-  ])
+  const similar = MOCK_PRODUCTS
+    .filter((p) => p.id !== id)
+    .map((p) => ({
+      product: p,
+      score: (p.brand === product.brand ? 0.3 : 0) + (1 - Math.abs(p.price - product.price) / 2000) * 0.7,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
 
   const brandVariant = product.brand === "NVIDIA" ? "nvidia" : product.brand === "AMD" ? "amd" : "intel"
 
@@ -44,16 +42,14 @@ export default async function ProductPage({ params }: { params: { id: string } }
   return (
     <div className="flex flex-col gap-12">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* image */}
         <div className="relative aspect-video rounded-2xl overflow-hidden bg-zinc-800">
           {product.imageUrl ? (
             <Image src={product.imageUrl} alt={product.name} fill className="object-cover" sizes="(max-width: 1024px) 100vw, 50vw" />
           ) : (
-            <div className="flex h-full items-center justify-center text-zinc-600">No image</div>
+            <div className="flex h-full items-center justify-center text-zinc-600 text-sm">No image</div>
           )}
         </div>
 
-        {/* details */}
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Badge variant={brandVariant as any}>{product.brand}</Badge>
@@ -107,13 +103,11 @@ export default async function ProductPage({ params }: { params: { id: string } }
         </div>
       </div>
 
-      {/* price history chart */}
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 flex flex-col gap-4">
         <h2 className="font-semibold text-zinc-100">Price History</h2>
         <PriceChart productId={product.id} currentPrice={product.price} />
       </section>
 
-      {/* similar products */}
       {similar.length > 0 && (
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-bold text-zinc-100">Similar GPUs</h2>
